@@ -862,6 +862,79 @@ class DataBinderTests {
 		assertThat(binder.getBindingResult().getSuppressedFields()).containsExactly("someMap[key3]", "someMap[key4]");
 	}
 
+	@Test
+	void bindingWithDisallowedFieldsInTurkishDefaultLocale() {
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(new Locale("tr", "TR"));
+		try {
+			Book book = new Book();
+			DataBinder binder = new DataBinder(book);
+			binder.setDisallowedFields("isbn");
+			assertThat(binder.getDisallowedFields()).containsExactly("isbn");
+
+			MutablePropertyValues pvs = new MutablePropertyValues();
+			pvs.add("title", "my book");
+			pvs.add("ISBN", "1234");
+			binder.bind(pvs);
+
+			assertThat(book.getTitle()).isEqualTo("my book");
+			assertThat(book.getISBN()).as("did not change ISBN").isNull();
+			assertThat(binder.getBindingResult().getSuppressedFields()).containsExactly("ISBN");
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
+	}
+
+	@Test
+	void bindingWithUppercaseDisallowedFieldsInTurkishDefaultLocale() {
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(new Locale("tr", "TR"));
+		try {
+			Book book = new Book();
+			DataBinder binder = new DataBinder(book);
+			binder.setDisallowedFields("ISBN");
+			assertThat(binder.getDisallowedFields()).containsExactly("ISBN");
+
+			MutablePropertyValues pvs = new MutablePropertyValues();
+			pvs.add("title", "my book");
+			pvs.add("iSBN", "1234");
+			binder.bind(pvs);
+
+			assertThat(book.getTitle()).isEqualTo("my book");
+			assertThat(book.getISBN()).as("did not change ISBN").isNull();
+			assertThat(binder.getBindingResult().getSuppressedFields()).containsExactly("iSBN");
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
+	}
+
+	@Test
+	void bindingWithDisallowedMapFieldsInTurkishDefaultLocale() {
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(new Locale("tr", "TR"));
+		try {
+			TestBean rod = new TestBean();
+			DataBinder binder = new DataBinder(rod);
+			binder.setDisallowedFields("someMap['KEYID']");
+
+			MutablePropertyValues pvs = new MutablePropertyValues();
+			pvs.add("someMap[key1]", "value1");
+			pvs.add("someMap['keyid']", "value2");
+
+			binder.bind(pvs);
+
+			@SuppressWarnings("unchecked")
+			Map<String, String> someMap = (Map<String, String>) rod.getSomeMap();
+			assertThat(someMap).containsOnly(entry("key1", "value1"));
+			assertThat(binder.getBindingResult().getSuppressedFields()).containsExactly("someMap[keyid]");
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
+	}
+
 	/**
 	 * Tests for required field, both null, non-existing and empty strings.
 	 */

@@ -24,6 +24,7 @@ import java.time.Year;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.Temporal;
+import java.util.Locale;
 
 import org.assertj.core.api.Condition;
 import org.junit.jupiter.api.Test;
@@ -506,6 +507,24 @@ class CronExpressionTests {
 		assertThat(actual).isNotNull();
 		assertThat(actual.getDayOfWeek()).isEqualTo(FRIDAY);
 		assertThat(actual.getDayOfMonth()).isEqualTo(13);
+	}
+
+	@Test
+	void friday13thInLowercaseWithTurkishDefaultLocale() {
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(new Locale("tr", "TR"));
+		try {
+			CronExpression expression = CronExpression.parse("0 0 0 13 * fri");
+
+			LocalDateTime last = LocalDateTime.of(2018, 7, 31, 11, 47, 14);
+			LocalDateTime actual = expression.next(last);
+			assertThat(actual).isNotNull();
+			assertThat(actual.getDayOfWeek()).isEqualTo(FRIDAY);
+			assertThat(actual.getDayOfMonth()).isEqualTo(13);
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
 	}
 
 	@Test
